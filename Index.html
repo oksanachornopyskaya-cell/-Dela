@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f4ef">
+<title>Все дела на каждый день</title>
+<style>
+:root{
+  --bg:#f7f4ef;
+  --bg2:#fbf8f4;
+  --card:#ffffff;
+  --text:#2f2b27;
+  --muted:#9a938c;
+  --border:#ece6dd;
+  --radius:20px;
+  --accent:#8b7bb8;
+  --money:#3f8f66;
+  --shadow:0 2px 10px rgba(80,60,40,.06), 0 12px 30px rgba(80,60,40,.05);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:linear-gradient(180deg,var(--bg2),var(--bg) 320px);
+  background-color:var(--bg);
+  color:var(--text);
+  -webkit-font-smoothing:antialiased;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+#app{max-width:640px;margin:0 auto;padding:20px 16px 120px}
+
+/* ---------- Шапка ---------- */
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
+.head h1{font-size:21px;margin:0;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.head .date{font-size:13px;color:var(--muted);margin-top:5px}
+.head .clock{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;flex:0 0 auto}
+
+/* ---------- Доход ---------- */
+.earn{
+  background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:16px;margin-bottom:14px;display:grid;grid-template-columns:1fr 1fr;
+}
+.earn-col{min-width:0;padding-right:12px}
+.earn-col:last-child{padding-right:0;padding-left:12px;border-left:1px solid var(--border)}
+.earn-title{
+  font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:10px;
+}
+.earn-row{
+  display:flex;justify-content:space-between;align-items:baseline;gap:6px;
+  font-size:13px;color:#6b645d;margin-bottom:7px;line-height:1.2;
+}
+.earn-row b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.earn-total{
+  display:flex;justify-content:space-between;align-items:baseline;gap:6px;
+  font-size:14px;font-weight:700;margin-top:11px;padding-top:10px;
+  border-top:1px dashed var(--border);
+}
+.earn-total b{color:var(--money);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ---------- Прогресс ---------- */
+.summary{
+  background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:16px;margin-bottom:14px;
+}
+.sum-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.sum-top .big{font-size:15px;font-weight:600}
+.sum-top .sub{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{height:9px;background:#f0ebe3;border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#b7a4d6,#e6a3c0);transition:width .35s ease}
+
+/* ---------- Фильтры ---------- */
+.filters{display:flex;gap:9px;overflow-x:auto;padding:2px 2px 14px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto;border:1px solid var(--border);background:var(--card);
+  padding:10px 16px;border-radius:99px;font-size:14px;font-weight:500;
+  color:#5c5651;cursor:pointer;white-space:nowrap;transition:.15s;font-family:inherit;
+}
+.chip.active{background:var(--text);color:#fff;border-color:var(--text)}
+.chip .n{opacity:.55;margin-left:5px;font-variant-numeric:tabular-nums}
+
+/* ---------- Список дел ---------- */
+.timeline{display:flex;flex-direction:column;gap:11px}
+.task{
+  display:grid;grid-template-columns:60px 1fr 40px;gap:12px;align-items:center;
+  background:var(--card);border-radius:var(--radius);padding:14px 14px 14px 16px;
+  box-shadow:var(--shadow);cursor:pointer;position:relative;overflow:hidden;
+  transition:transform .1s ease, opacity .25s ease;
+}
+.task:active{transform:scale(.985)}
+.task::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+.task .time{text-align:center}
+.task .time .s{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.task .time .d{font-size:11.5px;color:var(--muted);margin-top:3px}
+.task .body{min-width:0}
+.task .t{font-size:15.5px;font-weight:600;line-height:1.25;letter-spacing:-.01em;word-break:break-word}
+.task .m{
+  font-size:12.5px;color:var(--muted);margin-top:4px;
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+}
+.task .m .dot{width:7px;height:7px;border-radius:50%;background:var(--c);flex:0 0 auto}
+.task .m .price{color:var(--money);font-weight:700;font-variant-numeric:tabular-nums}
+.task .note{font-size:12px;color:var(--muted);margin-top:4px;font-style:italic}
+.task.done{opacity:.55}
+.task.done .t{text-decoration:line-through}
+.check{
+  width:36px;height:36px;border-radius:50%;border:2px solid var(--border);
+  background:#fff;cursor:pointer;display:grid;place-items:center;padding:0;
+  transition:.15s;flex:0 0 auto;
+}
+.check svg{width:18px;height:18px;stroke:#fff;opacity:0;transition:.15s}
+.task.done .check{background:var(--c);border-color:var(--c)}
+.task.done .check svg{opacity:1}
+.empty{text-align:center;color:var(--muted);padding:52px 20px;font-size:14.5px;line-height:1.6}
+
+/* ---------- Кнопка добавления ---------- */
+.fab{
+  position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(20px + env(safe-area-inset-bottom));
+  background:var(--text);color:#fff;border:none;border-radius:99px;
+  padding:16px 26px;font-size:16px;font-weight:600;cursor:pointer;
+  box-shadow:0 10px 28px rgba(60,45,35,.28);
+  display:flex;gap:9px;align-items:center;font-family:inherit;z-index:20;
+}
+.fab:active{transform:translateX(-50%) scale(.97)}
+
+/* ---------- Форма ---------- */
+.overlay{
+  position:fixed;inset:0;background:rgba(60,45,35,.32);z-index:50;
+  display:flex;align-items:flex-end;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .22s;
+}
+.overlay.show{opacity:1;pointer-events:auto}
+.sheet{
+  background:var(--bg);width:100%;max-width:640px;border-radius:24px 24px 0 0;
+  max-height:92vh;overflow-y:auto;
+  transform:translateY(100%);transition:transform .28s cubic-bezier(.32,.72,0,1);
+  padding-bottom:calc(18px + env(safe-area-inset-bottom));
+}
+.overlay.show .sheet{transform:translateY(0)}
+.sheet-head{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:16px 18px;position:sticky;top:0;background:var(--bg);z-index:3;
+}
+.sheet-head .link{
+  background:none;border:none;color:var(--accent);font-size:16px;
+  cursor:pointer;padding:6px;font-family:inherit;
+}
+.sheet-head .link.bold{font-weight:700}
+.sheet-head .title{font-size:16px;font-weight:700}
+.sheet-body{padding:6px 18px 18px;display:flex;flex-direction:column;gap:16px}
+.field label{
+  display:block;font-size:12.5px;color:var(--muted);margin-bottom:7px;
+  font-weight:600;letter-spacing:.01em;
+}
+.field input,.field textarea{
+  width:100%;border:1.5px solid var(--border);background:#fff;border-radius:14px;
+  padding:14px 15px;font-size:16px;font-family:inherit;color:var(--text);
+}
+.field input:focus,.field textarea:focus{outline:none;border-color:var(--accent)}
+.field textarea{resize:none}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.picker{display:flex;gap:9px;flex-wrap:wrap}
+.pick{
+  border:1.5px solid var(--border);background:#fff;padding:11px 15px;border-radius:13px;
+  font-size:14.5px;font-weight:500;cursor:pointer;color:var(--text);
+  transition:.15s;font-family:inherit;
+}
+.pick.active{background:var(--text);color:#fff;border-color:var(--text)}
+.pick.sec.active{background:var(--c);border-color:var(--c);color:#fff}
+.pick.sm{padding:9px 13px;font-size:13.5px;border-radius:11px}
+.mini-link{
+  background:none;border:none;color:var(--accent);font-size:13.5px;
+  cursor:pointer;padding:7px 0;align-self:flex-start;font-family:inherit;
+}
+.delete-btn{
+  border:none;background:none;color:#d16a6a;font-size:15.5px;font-weight:600;
+  cursor:pointer;padding:14px;text-align:center;font-family:inherit;margin-top:2px;
+}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header class="head">
+    <div>
+      <h1>Все дела на каждый день</h1>
+      <div class="date" id="dateLine"></div>
+    </div>
+    <div class="clock" id="clock"></div>
+  </header>
+
+  <section class="earn" aria-label="Заработок">
+    <div class="earn-col">
+      <div class="earn-title">Сегодня</div>
+      <div class="earn-row"><span>💆 Массаж</span><b id="todayMassage">0 ₽</b></div>
+      <div class="earn-row"><span>🦶 Стельки</span><b id="todayInsoles">0 ₽</b></div>
+      <div class="earn-total"><span>Итого</span><b id="todayTotal">0 ₽</b></div>
+    </div>
+    <div class="earn-col">
+      <div class="earn-title">За всё время</div>
+      <div class="earn-row"><span>💆 Массаж</span><b id="allMassage">0 ₽</b></div>
+      <div class="earn-row"><span>🦶 Стельки</span><b id="allInsoles">0 ₽</b></div>
+      <div class="earn-total"><span>Итого</span><b id="allTotal">0 ₽</b></div>
+    </div>
+  </section>
+
+  <section class="summary">
+    <div class="sum-top">
+      <span class="big" id="sumBig">—</span>
+      <span class="sub" id="sumSub">—</span>
+    </div>
+    <div class="bar"><i id="sumBar" style="width:0%"></i></div>
+  </section>
+
+  <div class="filters" id="filters"></div>
+  <div class="timeline" id="timeline"></div>
+</div>
+
+<button class="fab" id="addBtn" type="button">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  Добавить дело
+</button>
+
+<div class="overlay" id="overlay">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <button class="link" id="cancelBtn" type="button">Отмена</button>
+      <span class="title" id="sheetTitle">Новое дело</span>
+      <button class="link bold" id="saveBtn" type="button">Готово</button>
+    </div>
+    <div class="sheet-body">
+
+      <div class="field">
+        <label>Раздел</label>
+        <div class="picker" id="sectionPicker"></div>
+      </div>
+
+      <div class="field">
+        <label>Название</label>
+        <input id="titleInput" type="text" placeholder="Например, Массаж спины" maxlength="80" autocomplete="off">
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label>Время</label>
+          <input id="timeInput" type="time">
+        </div>
+        <div class="field">
+          <label>Объём, мин</label>
+          <input id="durInput" type="number" min="0" step="5" inputmode="numeric" placeholder="15">
+        </div>
+      </div>
+
+      <div class="field" id="priceField">
+        <label>Стоимость, ₽</label>
+        <input id="priceInput" type="number" min="0" step="50" inputmode="numeric" placeholder="1500">
+      </div>
+
+      <div class="field" id="trainingField">
+        <label>Вид тренировки</label>
+        <input id="trainingInput" type="text" placeholder="Зарядка, силовая, растяжка…" maxlength="40" autocomplete="off">
+        <div class="picker" id="trainingChips" style="margin-top:9px"></div>
+      </div>
+
+      <div class="field">
+        <label>Дни</label>
+        <div class="picker" id="daysPicker"></div>
+        <button class="mini-link" id="everyDayBtn" type="button">Каждый день</button>
+      </div>
+
+      <div class="field">
+        <label>Заметка</label>
+        <textarea id="noteInput" rows="2" placeholder="Необязательно" maxlength="200"></textarea>
+      </div>
+
+      <button class="delete-btn hidden" id="deleteBtn" type="button">Удалить дело</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ===================== Конфигурация ===================== */
+  var STORAGE_KEY = 'vse-dela-v2';
+
+  var SECTIONS = {
+    massage:  { name:'Массаж',        color:'#c06a99', soft:'#fbeaf2', icon:'💆' },
+    insoles:  { name:'Стельки',       color:'#5a8fc9', soft:'#eaf3fb', icon:'🦶' },
+    home:     { name:'Домашние дела', color:'#c08a2e', soft:'#fdf4e6', icon:'🏠' },
+    training: { name:'Тренировки',    color:'#4f9d70', soft:'#eaf7ee', icon:'💪' }
+  };
+  var SECTION_ORDER   = ['massage','insoles','home','training'];
+  var MONEY_SECTIONS  = ['massage','insoles'];
+  var DAY_ORDER       = [1,2,3,4,5,6,0];
+  var DAY_LABELS      = {0:'Вс',1:'Пн',2:'Вт',3:'Ср',4:'Чт',5:'Пт',6:'Сб'};
+  var MONTHS          = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  var WEEKDAYS        = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+  var TRAINING_TYPES  = ['Зарядка','Силовая','Кардио','Растяжка','Прогулка'];
+
+  /* ===================== Состояние ===================== */
+  var state = loadState();
+  var currentFilter = 'all';
+  var editingId = null;
+  var form = { section:'massage', days:new Set([0,1,2,3,4,5,6]) };
+
+  /* ===================== Утилиты ===================== */
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function dateKey(d){
+    d = d || new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+  }
+  function timeToMin(t){
+    if(!t) return 0;
+    var p = String(t).split(':');
+    return (Number(p[0])||0)*60 + (Number(p[1])||0);
+  }
+  function defaultTime(){
+    var d = new Date();
+    d.setMinutes(Math.round(d.getMinutes()/5)*5, 0, 0);
+    return pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+    });
+  }
+  function fmtMoney(n){
+    n = Math.round(Number(n) || 0);
+    return n.toLocaleString('ru-RU') + ' ₽';
+  }
+  function fmtMin(n){
+    n = Number(n) || 0;
+    if(!n) return '';
+    if(n < 60) return n + ' мин';
+    var h = Math.floor(n/60), m = n % 60;
+    return m ? h + ' ч ' + m + ' мин' : h + ' ч';
+  }
+  function setText(id, text){
+    var el = document.getElementById(id);
+    if(el) el.textContent = text;
+  }
+
+  /* ===================== Хранилище ===================== */
+  function loadState(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        var s = JSON.parse(raw);
+        if(s && Array.isArray(s.tasks)){
+          if(!s.completions || typeof s.completions !== 'object') s.completions = {};
+          return s;
+        }
+      }
+    }catch(e){}
+    return { tasks: seedTasks(), completions: {} };
+  }
+  function save(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+  }
+  function seedTasks(){
+    var all = [0,1,2,3,4,5,6];
+    return [
+      { id:uid(), section:'training', title:'Утренняя зарядка',     time:'07:00', duration:15, price:0,    trainingType:'Зарядка', days:[1,2,3,4,5], note:'' },
+      { id:uid(), section:'massage',  title:'Массаж спины',          time:'09:00', duration:60, price:1500, trainingType:'',        days:all,           note:'' },
+      { id:uid(), section:'insoles',  title:'Изготовление стелек',   time:'11:00', duration:40, price:800,  trainingType:'',        days:[1,3,5],       note:'' },
+      { id:uid(), section:'home',     title:'Уборка по дому',        time:'18:00', duration:30, price:0,    trainingType:'',        days:[1,3,5],       note:'' }
+    ];
+  }
+
+  /* ===================== Доход ===================== */
+  function earningsOn(k){
+    var day = state.completions[k] || {};
+    var massage = 0, insoles = 0;
+    Object.keys(day).forEach(function(id){
+      var r = day[id];
+      if(!r) return;
+      if(r.section === 'massage')      massage += Number(r.price) || 0;
+      else if(r.section === 'insoles') insoles += Number(r.price) || 0;
+    });
+    return { massage: massage, insoles: insoles, total: massage + insoles };
+  }
+  function earningsAll(){
+    var massage = 0, insoles = 0;
+    Object.keys(state.completions).forEach(function(k){
+      var e = earningsOn(k);
+      massage += e.massage;
+      insoles += e.insoles;
+    });
+    return { massage: massage, insoles: insoles, total: massage + insoles };
+  }
+
+  /* ===================== Дела на сегодня ===================== */
+  function tasksToday(){
+    var dow = new Date().getDay();
+    return state.tasks
+      .filter(function(t){ return !Array.isArray(t.days) || t.days.indexOf(dow) >= 0; })
+      .sort(function(a,b){
+        var d = timeToMin(a.time) - timeToMin(b.time);
+        if(d) return d;
+        return String(a.title).localeCompare(String(b.title), 'ru');
+      });
+  }
+  function isDone(id){
+    var day = state.completions[dateKey()];
+    return !!(day && day[id]);
+  }
+  function toggleDone(id){
+    var k = dateKey();
+    if(!state.completions[k]) state.completions[k] = {};
+    var day = state.completions[k];
+    if(day[id]){
+      delete day[id];
+    }else{
+      var t = state.tasks.find(function(x){ return x.id === id; });
+      if(!t) return;
+      day[id] = {
+        section: t.section,
+        price: MONEY_SECTIONS.indexOf(t.section) >= 0 ? (Number(t.price) || 0) : 0
+      };
+    }
+    save();
+  }
+
+  /* ===================== Рендер ===================== */
+  function render(){
+    renderDate();
+    var tasks = tasksToday();
+    renderEarnings();
+    renderSummary(tasks);
+    renderFilters(tasks);
+    renderTimeline(tasks);
+  }
+
+  function renderDate(){
+    var d = new Date();
+    var wd = WEEKDAYS[d.getDay()];
+    setText('dateLine', wd.charAt(0).toUpperCase() + wd.slice(1) + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()]);
+    setText('clock', pad(d.getHours()) + ':' + pad(d.getMinutes()));
+  }
+
+  function renderEarnings(){
+    var t = earningsOn(dateKey());
+    var a = earningsAll();
+    setText('todayMassage', fmtMoney(t.massage));
+    setText('todayInsoles', fmtMoney(t.insoles));
+    setText('todayTotal',   fmtMoney(t.total));
+    setText('allMassage',   fmtMoney(a.massage));
+    setText('allInsoles',   fmtMoney(a.insoles));
+    setText('allTotal',     fmtMoney(a.total));
+  }
+
+  function renderSummary(tasks){
+    var done = tasks.filter(function(t){ return isDone(t.id); });
+    var total = tasks.length;
+    var totalMin = tasks.reduce(function(s,t){ return s + (Number(t.duration) || 0); }, 0);
+    var doneMin  = done.reduce(function(s,t){ return s + (Number(t.duration) || 0); }, 0);
+
+    setText('sumBig', total ? ('Сделано ' + done.length + ' из ' + total) : 'Дел на сегодня нет');
+    setText('sumSub', total ? ((fmtMin(doneMin) || '0 мин') + ' / ' + (fmtMin(totalMin) || '0 мин')) : '');
+    var bar = document.getElementById('sumBar');
+    if(bar) bar.style.width = total ? Math.round(done.length / total * 100) + '%' : '0%';
+  }
+
+  function renderFilters(tasks){
+    var counts = {};
+    tasks.forEach(function(t){ counts[t.section] = (counts[t.section] || 0) + 1; });
+
+    var html = '<button type="button" class="chip' + (currentFilter === 'all' ? ' active' : '') +
+      '" data-filter="all">Все<span class="n">' + tasks.length + '</span></button>';
+
+    SECTION_ORDER.forEach(function(key){
+      var s = SECTIONS[key];
+      html += '<button type="button" class="chip' + (currentFilter === key ? ' active' : '') +
+        '" data-filter="' + key + '">' + s.icon + ' ' + s.name +
+        '<span class="n">' + (counts[key] || 0) + '</span></button>';
+    });
+
+    document.getElementById('filters').innerHTML = html;
+  }
+
+  function renderTimeline(tasks){
+    var list = currentFilter === 'all'
+      ? tasks
+      : tasks.filter(function(t){ return t.section === currentFilter; });
+
+    var box = document.getElementById('timeline');
+
+    if(!list.length){
+      box.innerHTML = '<div class="empty">' +
+        (tasks.length
+          ? 'В этом разделе на сегодня дел нет'
+          : 'На сегодня дел нет.<br>Нажми «Добавить дело», чтобы начать.') +
+        '</div>';
+      return;
+    }
+
+    box.innerHTML = list.map(function(t){
+      var s = SECTIONS[t.section] || { name:t.section, color:'#bbb', soft:'#f4f4f4', icon:'•' };
+      var done = isDone(t.id);
+      var dur = fmtMin(t.duration);
+
+      var meta = ['<span class="dot"></span>' + esc(s.name)];
+      if(t.section === 'training' && t.trainingType){
+        meta.push('· ' + esc(t.trainingType));
+      }
+      if(MONEY_SECTIONS.indexOf(t.section) >= 0 && Number(t.price) > 0){
+        meta.push('<span class="price">' + fmtMoney(t.price) + '</span>');
+      }
+
+      var note = t.note ? '<div class="note">' + esc(t.note) + '</div>' : '';
+
+      return '<div class="task' + (done ? ' done' : '') + '" data-id="' + t.id +
+        '" style="--c:' + s.color + ';--cs:' + s.soft + '">' +
+          '<div class="time">' +
+            '<div class="s">' + esc(t.time || '—') + '</div>' +
+            (dur ? '<div class="d">' + dur + '</div>' : '') +
+          '</div>' +
+          '<div class="body">' +
+            '<div class="t">' + esc(t.title) + '</div>' +
+            '<div class="m">' + meta.join(' ') + '</div>' +
+            note +
+          '</div>' +
+          '<button type="button" class="check" data-action="toggle" aria-label="Отметить выполненным">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>' +
+          '</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  /* ===================== Форма ===================== */
+  function openForm(task){
+    editingId = task ? task.id : null;
+
+    form = {
+      section: task ? task.section : 'massage',
+      days: new Set(task && task.days ? task.days : [0,1,2,3,4,5,6])
+    };
+
+    setText('sheetTitle', task ? 'Изменить дело' : 'Новое дело');
+
+    document.getElementById('titleInput').value    = task ? (task.title || '') : '';
+    document.getElementById('timeInput').value     = task ? (task.time || defaultTime()) : defaultTime();
+    document.getElementById('durInput').value      = task && task.duration ? task.duration : '';
+    document.getElementById('priceInput').value    = task && task.price ? task.price : '';
+    document.getElementById('trainingInput').value = task ? (task.trainingType || '') : '';
+    document.getElementById('noteInput').value     = task ? (task.note || '') : '';
+
+    document.getElementById('deleteBtn').classList.toggle('hidden', !task);
+
+    renderSectionPicker();
+    renderDaysPicker();
+    renderTrainingChips();
+    updateFieldVisibility();
+
+    document.getElementById('overlay').classList.add('show');
+
+    if(!task){
+      setTimeout(function(){
+        var el = document.getElementById('titleInput');
+        if(el) el.focus();
+      }, 280);
+    }
+  }
+
+  function closeForm(){
+    document.getElementById('overlay').classList.remove('show');
+    editingId = null;
+  }
+
+  function renderSectionPicker(){
+    document.getElementById('sectionPicker').innerHTML = SECTION_ORDER.map(function(k){
+      var s = SECTIONS[k];
+      return '<button type="button" class="pick sec' + (form.section === k ? ' active' : '') +
+        '" data-section="' + k + '" style="--c:' + s.color + '">' + s.icon + ' ' + s.name + '</button>';
+    }).join('');
+  }
+
+  function renderDaysPicker(){
+    document.getElementById('daysPicker').innerHTML = DAY_ORDER.map(function(d){
+      return '<button type="button" class="pick' + (form.days.has(d) ? ' active' : '') +
+        '" data-day="' + d + '">' + DAY_LABELS[d] + '</button>';
+    }).join('');
+  }
+
+  function renderTrainingChips(){
+    var input = document.getElementById('trainingInput');
+    if(!input) return;
+    var val = input.value.trim();
+    document.getElementById('trainingChips').innerHTML = TRAINING_TYPES.map(function(t){
+      return '<button type="button" class="pick sm' + (val === t ? ' active' : '') +
+        '" data-training="' + esc(t) + '">' + esc(t) + '</button>';
+    }).join('');
+  }
+
+  function updateFieldVisibility(){
+    var isMoney = MONEY_SECTIONS.indexOf(form.section) >= 0;
+    document.getElementById('priceField').classList.toggle('hidden', !isMoney);
+    document.getElementById('trainingField').classList.toggle('hidden', form.section !== 'training');
+  }
+
+  function saveForm(){
+    var title = document.getElementById('titleInput').value.trim();
+    if(!title){
+      document.getElementById('titleInput').focus();
+      return;
+    }
+
+    var section = form.section;
+    var data = {
+      section: section,
+      title: title,
+      time: document.getElementById('timeInput').value || defaultTime(),
+      duration: Math.max(0, Math.round(Number(document.getElementById('durInput').value) || 0)),
+      price: MONEY_SECTIONS.indexOf(section) >= 0
+        ? Math.max(0, Math.round(Number(document.getElementById('priceInput').value) || 0))
+        : 0,
+      trainingType: section === 'training'
+        ? document.getElementById('trainingInput').value.trim()
+        : '',
+      note: document.getElementById('noteInput').value.trim(),
+      days: Array.from(form.days).sort(function(a,b){ return a - b; })
+    };
+
+    if(!data.days.length) data.days = [0,1,2,3,4,5,6];
+
+    if(editingId){
+      var t = state.tasks.find(function(x){ return x.id === editingId; });
+      if(t) Object.assign(t, data);
+    }else{
+      state.tasks.push(Object.assign({ id: uid() }, data));
+    }
+
+    save();
+    closeForm();
+    render();
+  }
+
+  function deleteTask(){
+    if(!editingId) return;
+    var id = editingId;
+
+    state.tasks = state.tasks.filter(function(t){ return t.id !== id; });
+    Object.keys(state.completions).forEach(function(k){
+      if(state.completions[k] && state.completions[k][id]) delete state.completions[k][id];
+    });
+
+    save();
+    closeForm();
+    render();
+  }
+
+  /* ===================== События ===================== */
+  document.getElementById('addBtn').addEventListener('click', function(){
+    openForm(null);
+  });
+
+  document.getElementById('filters').addEventListener('click', function(e){
+    var chip = e.target.closest('[data-filter]');
+    if(!chip) return;
+    currentFilter = chip.dataset.filter;
+    render();
+  });
+
+  document.getElementById('timeline').addEventListener('click', function(e){
+    var card = e.target.closest('.task');
+    if(!card) return;
+
+    var id = card.dataset.id;
+
+    if(e.target.closest('[data-action="toggle"]')){
+      toggleDone(id);
+      render();
+      return;
+    }
+
+    var task = state.tasks.find(function(t){ return t.id === id; });
+    if(task) openForm(task);
+  });
+
+  document.getElementById('overlay').addEventListener('click', function(e){
+    if(e.target.id === 'overlay') closeForm();
+  });
+
+  document.getElementById('cancelBtn').addEventListener('click', closeForm);
+  document.getElementById('saveBtn').addEventListener('click', saveForm);
+  document.getElementById('deleteBtn').addEventListener('click', deleteTask);
+
+  document.getElementById('sectionPicker').addEventListener('click', function(e){
+    var b = e.target.closest('[data-section]');
+    if(!b) return;
+    form.section = b.dataset.section;
+    renderSectionPicker();
+    updateFieldVisibility();
+  });
+
+  document.getElementById('daysPicker').addEventListener('click', function(e){
+    var b = e.target.closest('[data-day]');
+    if(!b) return;
+    var d = Number(b.dataset.day);
+    if(form.days.has(d)) form.days.delete(d);
+    else form.days.add(d);
+    renderDaysPicker();
+  });
+
+  document.getElementById('everyDayBtn').addEventListener('click', function(){
+    form.days = new Set([0,1,2,3,4,5,6]);
+    renderDaysPicker();
+  });
+
+  document.getElementById('trainingChips').addEventListener('click', function(e){
+    var b = e.target.closest('[data-training]');
+    if(!b) return;
+    var input = document.getElementById('trainingInput');
+    input.value = b.dataset.training;
+    renderTrainingChips();
+  });
+
+  document.getElementById('trainingInput').addEventListener('input', function(){
+    renderTrainingChips();
+  });
+
+  /* ===================== Таймеры ===================== */
+  setInterval(function(){
+    var d = new Date();
+    setText('clock', pad(d.getHours()) + ':' + pad(d.getMinutes()));
+  }, 30000);
+
+  var lastKey = dateKey();
+  setInterval(function(){
+    var k = dateKey();
+    if(k !== lastKey){
+      lastKey = k;
+      render();
+    }
+  }, 60000);
+
+  /* ===================== Старт ===================== */
+  render();
+
+})();
+</script>
+</body>
+</html>
